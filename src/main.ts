@@ -1,0 +1,95 @@
+import type { SharePayload } from './types.js';
+import { decodeShareHash } from './core/share.js';
+import { loadAllState, notify, state, subscribe } from './state.js';
+import { renderSidebar } from './ui/components/sidebar.js';
+import { renderTopbar } from './ui/components/topbar.js';
+import { renderLibraryView } from './ui/views/library-view.js';
+import { renderSharedView } from './ui/views/shared-view.js';
+import { renderWorkDetailView } from './ui/views/work-detail.js';
+
+let activeShareMode = false;
+let activeSharePayload: SharePayload | null = null;
+let lastSearchCleanup: (() => void) | null = null;
+
+async function syncRouteFromHash(): Promise<void> {
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/share/')) {
+    activeShareMode = true;
+    activeSharePayload = await decodeShareHash(hash);
+  } else {
+    activeShareMode = false;
+    activeSharePayload = null;
+  }
+  renderApp();
+}
+
+function renderApp(): void {
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  if (lastSearchCleanup) {
+    lastSearchCleanup();
+    lastSearchCleanup = null;
+  }
+
+  root.innerHTML = '';
+
+  if (activeShareMode) {
+    root.appendChild(renderSharedView(activeSharePayload));
+    return;
+  }
+
+  const shell = document.createElement('div');
+  shell.className = 'app-shell';
+
+  const topbar = renderTopbar();
+  const searchEl = topbar.querySelector('.topbar-search-wrap') as unknown as {
+    _cleanup?: () => void;
+  };
+  if (searchEl?._cleanup) lastSearchCleanup = searchEl._cleanup;
+
+  const layout = document.createElement('div');
+  layout.className = 'workspace-layout';
+
+  const sidebar = renderSidebar();
+  layout.appendChild(sidebar);
+
+  if (state.mobileSidebarOpen) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sidebar-backdrop';
+    backdrop.addEventListener('click', () => {
+      state.mobileSidebarOpen = false;
+      notify();
+    });
+    layout.appendChild(backdrop);
+  }
+
+  const mainPane = document.createElement('main');
+  mainPane.className = 'main-pane';
+
+  const activeWork = state.activeWorkId
+    ? state.works.find((w) => w.id === state.activeWorkId)
+    : null;
+
+  if (activeWork) {
+    mainPane.appendChild(renderWorkDetailView(activeWork));
+  } else {
+    mainPane.appendChild(renderLibraryView());
+  }
+
+  layout.appendChild(mainPane);
+  shell.append(topbar, layout);
+  root.appendChild(shell);
+}
+
+async function bootstrap(): Promise<void> {
+  subscribe(renderApp);
+  window.addEventListener('hashchange', () => {
+    syncRouteFromHash();
+  });
+
+  await loadAllState();
+  await syncRouteFromHash();
+}
+
+bootstrap();

@@ -1,0 +1,15 @@
+{
+  "name": "qticize",
+  "version": "1.0.0",
+  "description": "Local-first editorial platform for critical reviews of movies, series, anime, manga, books, games and more.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "dev": "node scripts/dev-server.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

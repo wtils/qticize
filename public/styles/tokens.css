@@ -1,0 +1,70 @@
+:root,
+[data-theme="light"] {
+  --bg: #f6f5f0;
+  --surface: #ffffff;
+  --surface-subtle: #efede6;
+  --surface-hover: #e8e5dc;
+  --border: #e1ded6;
+  --border-strong: #c9c4b8;
+  --ink: #181816;
+  --ink-secondary: #4e4c46;
+  --ink-muted: #78746c;
+  --accent: #9a3412;
+  --accent-hover: #7c2d12;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(154, 52, 18, 0.09);
+  --star: #b87914;
+  --star-empty: #d6d1c4;
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.11);
+  --success: #166534;
+  --success-soft: rgba(22, 101, 52, 0.1);
+  --shadow-sm: 0 1px 2px rgba(24, 24, 22, 0.05);
+  --shadow-md: 0 8px 24px rgba(24, 24, 22, 0.08);
+  --shadow-lg: 0 20px 52px rgba(24, 24, 22, 0.16);
+  --backdrop: rgba(18, 18, 16, 0.48);
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia,
+    "Times New Roman", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --topbar-h: 60px;
+  --sidebar-w: 268px;
+}
+
+[data-theme="dark"] {
+  --bg: #111214;
+  --surface: #181a1e;
+  --surface-subtle: #202329;
+  --surface-hover: #282c34;
+  --border: #2a2e36;
+  --border-strong: #3e4450;
+  --ink: #eeede8;
+  --ink-secondary: #b4b2aa;
+  --ink-muted: #827f78;
+  --accent: #df734b;
+  --accent-hover: #ea855f;
+  --accent-ink: #111214;
+  --accent-soft: rgba(223, 115, 75, 0.14);
+  --star: #e0a53c;
+  --star-empty: #3a3e47;
+  --danger: #f05252;
+  --danger-soft: rgba(240, 82, 82, 0.14);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.13);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --backdrop: rgba(0, 0, 0, 0.68);
+}
