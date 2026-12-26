@@ -14,7 +14,14 @@ body {
   font-size: 14px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body.scroll-locked {
+  overflow: hidden;
+  touch-action: none;
 }
 
 a {
@@ -36,6 +43,8 @@ textarea {
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 img {
@@ -62,6 +71,7 @@ img {
 /* Shell Layout */
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -71,10 +81,11 @@ img {
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   flex: 1;
   min-height: calc(100vh - var(--topbar-h));
+  min-height: calc(100dvh - var(--topbar-h));
 }
 
 .main-pane {
-  padding: 28px 34px 56px;
+  padding: 28px 34px calc(56px + env(safe-area-inset-bottom, 0px));
   min-width: 0;
   max-width: 1280px;
   width: 100%;
@@ -265,14 +276,41 @@ img {
 }
 
 /* Responsive */
+@media (max-width: 1024px) {
+  .main-pane {
+    padding: 22px 24px calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 900px) {
   .workspace-layout {
     grid-template-columns: 1fr;
   }
   .main-pane {
-    padding: 20px 16px 48px;
+    padding: 18px 16px calc(56px + env(safe-area-inset-bottom, 0px));
   }
   .form-grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Prevent forced iOS Safari auto-zoom on inputs smaller than 16px */
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
+  .btn {
+    min-height: 36px;
+  }
+  .btn-sm {
+    min-height: 32px;
+  }
+}
+
+@media (max-width: 420px) {
+  .main-pane {
+    padding: 14px 12px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }

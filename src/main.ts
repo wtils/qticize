@@ -55,6 +55,7 @@ function renderApp(): void {
   layout.appendChild(sidebar);
 
   if (state.mobileSidebarOpen) {
+    document.body.classList.add('scroll-locked');
     const backdrop = document.createElement('div');
     backdrop.className = 'sidebar-backdrop';
     backdrop.addEventListener('click', () => {
@@ -62,6 +63,11 @@ function renderApp(): void {
       notify();
     });
     layout.appendChild(backdrop);
+  } else {
+    const modalRoot = document.getElementById('modal-root');
+    if (!modalRoot || modalRoot.children.length === 0) {
+      document.body.classList.remove('scroll-locked');
+    }
   }
 
   const mainPane = document.createElement('main');

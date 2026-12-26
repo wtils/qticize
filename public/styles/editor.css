@@ -277,3 +277,28 @@
   font-size: 11px;
   color: var(--warning);
 }
+
+@media (max-width: 640px) {
+  .editor-toolbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .editor-tool-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .editor-textarea {
+    font-size: 16px;
+    min-height: 180px;
+    padding: 12px;
+  }
+  .editor-preview {
+    padding: 12px 14px;
+  }
+  .editor-statusbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+}

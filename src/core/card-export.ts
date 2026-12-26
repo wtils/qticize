@@ -58,6 +58,50 @@ function wrapText(
   return lines;
 }
 
+function drawRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+async function decodeBlobImage(
+  blob: Blob
+): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(blob);
+      return { source: bmp, width: bmp.width, height: bmp.height, release: () => bmp.close() };
+    } catch {
+      // Fallback below
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Image decode failed'));
+    el.src = url;
+  });
+  return {
+    source: img,
+    width: img.naturalWidth || img.width,
+    height: img.naturalHeight || img.height,
+    release: () => URL.revokeObjectURL(url),
+  };
+}
+
 export async function exportReviewCardPng(
   payload: SharePayload,
   theme: Theme,
@@ -88,8 +132,7 @@ export async function exportReviewCardPng(
   ctx.fillStyle = surface;
   ctx.strokeStyle = border;
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, width - pad * 2, height - pad * 2, 16);
+  drawRoundRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 16);
   ctx.fill();
   ctx.stroke();
 
@@ -122,19 +165,18 @@ export async function exportReviewCardPng(
 
   if (localCoverBlob) {
     try {
-      const bmp = await createImageBitmap(localCoverBlob);
+      const dec = await decodeBlobImage(localCoverBlob);
       const thumbW = 156;
       const thumbH = 220;
       ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(innerX, y, thumbW, thumbH, 10);
+      drawRoundRect(ctx, innerX, y, thumbW, thumbH, 10);
       ctx.clip();
-      const scale = Math.max(thumbW / bmp.width, thumbH / bmp.height);
-      const dw = bmp.width * scale;
-      const dh = bmp.height * scale;
-      ctx.drawImage(bmp, innerX + (thumbW - dw) / 2, y + (thumbH - dh) / 2, dw, dh);
+      const scale = Math.max(thumbW / dec.width, thumbH / dec.height);
+      const dw = dec.width * scale;
+      const dh = dec.height * scale;
+      ctx.drawImage(dec.source, innerX + (thumbW - dw) / 2, y + (thumbH - dh) / 2, dw, dh);
       ctx.restore();
-      bmp.close();
+      dec.release();
 
       titleX = innerX + thumbW + 36;
       titleMaxW = innerW - thumbW - 36;

@@ -68,6 +68,27 @@ export function renderSidebar(): HTMLElement {
   const aside = document.createElement('aside');
   aside.className = `sidebar${state.mobileSidebarOpen ? ' is-open' : ''}`;
 
+  // Mobile drawer top header with close button
+  const mobileHeader = document.createElement('div');
+  mobileHeader.className = 'sidebar-mobile-header';
+  mobileHeader.innerHTML = `
+    <span style="display:inline-flex;align-items:center;gap:8px;">
+      <span class="brand-mark">q</span>
+      <span class="brand-name">qticize</span>
+    </span>
+  `;
+  const closeDrawerBtn = document.createElement('button');
+  closeDrawerBtn.type = 'button';
+  closeDrawerBtn.className = 'btn btn-ghost btn-icon';
+  closeDrawerBtn.setAttribute('aria-label', t('close'));
+  closeDrawerBtn.innerHTML = icons.x(18);
+  closeDrawerBtn.addEventListener('click', () => {
+    state.mobileSidebarOpen = false;
+    notify();
+  });
+  mobileHeader.appendChild(closeDrawerBtn);
+  aside.appendChild(mobileHeader);
+
   // Top Library Links
   const libSection = document.createElement('div');
   const allBtn = document.createElement('button');

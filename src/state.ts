@@ -82,6 +82,10 @@ export function notify(): void {
 
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
+  const meta = document.getElementById('meta-theme-color');
+  if (meta) {
+    meta.setAttribute('content', theme === 'dark' ? '#181a1e' : '#ffffff');
+  }
 }
 
 export async function loadAllState(): Promise<void> {

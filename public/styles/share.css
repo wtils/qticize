@@ -12,8 +12,8 @@
 }
 
 .share-qr-frame {
-  width: 248px;
-  height: 248px;
+  width: min(248px, 100%);
+  aspect-ratio: 1 / 1;
   background: #ffffff;
   padding: 10px;
   border-radius: var(--radius-sm);
@@ -55,27 +55,29 @@
 /* Dedicated Shared Review Standalone View */
 .shared-page {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   display: flex;
   flex-direction: column;
 }
 
 .shared-topbar {
-  height: var(--topbar-h);
+  min-height: var(--topbar-h);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  padding: 0 24px;
+  padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .shared-container {
   width: 100%;
   max-width: 780px;
-  margin: 34px auto 64px;
-  padding: 0 20px;
+  margin: 28px auto calc(56px + env(safe-area-inset-bottom, 0px));
+  padding: 0 18px;
 }
 
 /* Anti-IP Phishing Gate */
@@ -224,13 +226,46 @@
 }
 
 @media (max-width: 700px) {
+  .shared-topbar {
+    padding: max(8px, env(safe-area-inset-top, 0px)) 14px 8px;
+  }
+  .shared-container {
+    margin: 18px auto calc(44px + env(safe-area-inset-bottom, 0px));
+    padding: 0 12px;
+  }
+  .security-gate-card {
+    padding: 20px 16px;
+  }
+  .security-gate-title {
+    font-size: 19px;
+  }
+  .security-gate-actions {
+    flex-direction: column;
+  }
+  .security-gate-actions .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
   .shared-article {
-    padding: 22px 18px;
+    padding: 20px 16px;
   }
   .shared-article-header {
     flex-direction: column;
+    gap: 16px;
   }
   .shared-cover {
     width: 130px;
+  }
+  .shared-cover.is-wide {
+    width: 100%;
+    max-width: 280px;
+  }
+  .share-link-row {
+    flex-direction: column;
+  }
+  .shared-footer-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

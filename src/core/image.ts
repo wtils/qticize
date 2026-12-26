@@ -36,14 +36,45 @@ export function revokeAllObjectUrls(): void {
   blobUrlCache.clear();
 }
 
+async function loadDrawableImage(
+  blob: Blob
+): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(blob);
+      return {
+        source: bmp,
+        width: bmp.width,
+        height: bmp.height,
+        release: () => bmp.close(),
+      };
+    } catch {
+      // Fallback for older iOS Safari / Android WebViews
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Failed to decode image'));
+    el.src = url;
+  });
+  return {
+    source: img,
+    width: img.naturalWidth || img.width,
+    height: img.naturalHeight || img.height,
+    release: () => URL.revokeObjectURL(url),
+  };
+}
+
 export async function optimizeImageFile(
   file: File,
   maxDimension = 960,
   quality = 0.82
 ): Promise<OptimizedImage> {
-  const bitmap = await createImageBitmap(file);
+  const decoded = await loadDrawableImage(file);
   try {
-    let { width, height } = bitmap;
+    let { width, height } = decoded;
     if (width > maxDimension || height > maxDimension) {
       const ratio = Math.min(maxDimension / width, maxDimension / height);
       width = Math.max(1, Math.round(width * ratio));
@@ -66,7 +97,7 @@ export async function optimizeImageFile(
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bitmap, 0, 0, width, height);
+    ctx.drawImage(decoded.source, 0, 0, width, height);
 
     // Prefer WebP if supported, fallback to JPEG
     const blob = await new Promise<Blob>((resolve) => {
@@ -95,7 +126,7 @@ export async function optimizeImageFile(
       bytes: blob.size,
     };
   } finally {
-    bitmap.close();
+    decoded.release();
   }
 }
 

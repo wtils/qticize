@@ -63,7 +63,9 @@ export function renderTopbar(): HTMLElement {
   const newWorkBtn = document.createElement('button');
   newWorkBtn.type = 'button';
   newWorkBtn.className = 'btn btn-primary';
-  newWorkBtn.innerHTML = `${icons.plus(15)} <span>${escapeHtml(t('newWork'))}</span>`;
+  newWorkBtn.title = t('newWork');
+  newWorkBtn.setAttribute('aria-label', t('newWork'));
+  newWorkBtn.innerHTML = `${icons.plus(15)} <span class="topbar-new-label">${escapeHtml(t('newWork'))}</span>`;
   newWorkBtn.addEventListener('click', () => openWorkModal());
 
   // 3-dot menu wrapper

@@ -73,11 +73,13 @@ export function createStarPicker(options: {
       leftBtn.className = 'star-half-btn left';
       leftBtn.title = `${(i - 0.5).toFixed(1)}`;
       leftBtn.setAttribute('aria-label', `${(i - 0.5).toFixed(1)} / 5`);
-      leftBtn.addEventListener('mouseenter', () => {
+      leftBtn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
         hoverVal = i - 0.5;
         paint();
       });
       leftBtn.addEventListener('click', () => {
+        hoverVal = null;
         value = i - 0.5;
         options.onChange?.(value);
         paint();
@@ -88,11 +90,13 @@ export function createStarPicker(options: {
       rightBtn.className = 'star-half-btn right';
       rightBtn.title = `${i.toFixed(1)}`;
       rightBtn.setAttribute('aria-label', `${i.toFixed(1)} / 5`);
-      rightBtn.addEventListener('mouseenter', () => {
+      rightBtn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
         hoverVal = i;
         paint();
       });
       rightBtn.addEventListener('click', () => {
+        hoverVal = null;
         value = i;
         options.onChange?.(value);
         paint();

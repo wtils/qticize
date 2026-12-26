@@ -51,6 +51,9 @@ export function openModal(options: {
   const close = () => {
     document.removeEventListener('keydown', onKey);
     backdrop.remove();
+    if (root.children.length === 0) {
+      document.body.classList.remove('scroll-locked');
+    }
     options.onClose?.();
   };
 
@@ -65,6 +68,7 @@ export function openModal(options: {
   backdrop.querySelector('[data-modal-close]')?.addEventListener('click', close);
 
   root.appendChild(backdrop);
+  document.body.classList.add('scroll-locked');
 
   return {
     backdrop,
