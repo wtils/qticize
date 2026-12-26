@@ -1,5 +1,5 @@
 import type { Folder, Work, WorkStatus } from '../../types.js';
-import { deleteImage, saveImage, saveWork, uid } from '../../core/db.js';
+import { deleteImage, generateUuid, saveImage, saveWork, uid } from '../../core/db.js';
 import { optimizeImageFile } from '../../core/image.js';
 import { categoryName, t } from '../../i18n/index.js';
 import { loadAllState, resolveImageUrl, state } from '../../state.js';
@@ -211,6 +211,7 @@ export function openWorkModal(existing?: Work): void {
 
     const work: Work = {
       id: workId,
+      uuid: existing?.uuid || generateUuid(),
       title,
       categoryId: (modal.body.querySelector('#w-cat') as HTMLSelectElement).value,
       folderId: (modal.body.querySelector('#w-folder') as HTMLSelectElement).value || null,

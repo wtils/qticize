@@ -1,6 +1,7 @@
 import type { Chapter, Season, Work } from '../../types.js';
 import {
   deleteImage,
+  generateUuid,
   saveChapter,
   saveImage,
   saveSeason,
@@ -79,6 +80,7 @@ export function openSeasonModal(work: Work, existing?: Season): void {
 
     await saveSeason({
       id: existing ? existing.id : uid('sea'),
+      uuid: existing?.uuid || generateUuid(),
       workId: work.id,
       number: num,
       title,
@@ -243,6 +245,7 @@ export function openChapterModal(
     await saveChapter(
       {
         id: chId,
+        uuid: existing?.uuid || generateUuid(),
         workId: work.id,
         seasonId,
         number: num,

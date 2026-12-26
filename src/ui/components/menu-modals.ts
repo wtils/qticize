@@ -262,6 +262,7 @@ export function openSecurityModal(): void {
     state.settings = {
       ...state.settings,
       disableExternalLinksGlobally: toggle.checked,
+      externalLinksUserOverride: true,
       updatedAt: new Date().toISOString(),
     };
     await saveSettings(state.settings);

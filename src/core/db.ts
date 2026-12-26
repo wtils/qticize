@@ -160,7 +160,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
       ? 'dark'
       : 'light',
   spellcheckMode: 'native',
-  disableExternalLinksGlobally: false,
+  disableExternalLinksGlobally: true,
+  externalLinksUserOverride: false,
   updatedAt: new Date().toISOString(),
 };
 
@@ -187,6 +188,26 @@ export function uid(prefix = 'id'): string {
     return `${prefix}_${crypto.randomUUID().slice(0, 12)}`;
   }
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Generates a standard RFC-4122 UUID v4 for cross-device work/season/chapter identification. */
+export function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    buf[6] = (buf[6] & 0x0f) | 0x40;
+    buf[8] = (buf[8] & 0x3f) | 0x80;
+    const hex = Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -281,7 +302,13 @@ export async function getSettings(): Promise<AppSettings> {
     await txPut(db, 'kv', { key: 'settings', value: DEFAULT_SETTINGS });
     return { ...DEFAULT_SETTINGS };
   }
-  return { ...DEFAULT_SETTINGS, ...row.value };
+  const merged: AppSettings = { ...DEFAULT_SETTINGS, ...row.value };
+  // Enforce safe default (global external links disabled) unless user explicitly opted out
+  if (!row.value.externalLinksUserOverride && !merged.disableExternalLinksGlobally) {
+    merged.disableExternalLinksGlobally = true;
+    await txPut(db, 'kv', { key: 'settings', value: merged });
+  }
+  return merged;
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
@@ -385,23 +412,30 @@ export async function getWorks(): Promise<Work[]> {
       }
     }
     const { descriptionCompressed: _ignored, ...rest } = r;
-    out.push({ ...rest, description });
+    let uuid = rest.uuid;
+    if (!uuid) {
+      uuid = generateUuid();
+      await txPut(db, 'works', { ...r, uuid });
+    }
+    out.push({ ...rest, uuid, description });
   }
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function saveWork(work: Work, fallbackLang: Language = 'pt'): Promise<Work> {
   const db = await openDB();
+  const ensuredUuid = work.uuid || generateUuid();
   const lang = detectTextLanguage(work.description, fallbackLang);
   const comp = await compressText(work.description || '', lang);
   const record: StoredWorkRecord = {
     ...work,
+    uuid: ensuredUuid,
     descriptionCompressed: comp.bytes,
     descriptionMeta: comp.meta,
   };
   delete record.description;
   await txPut(db, 'works', record);
-  return { ...work, descriptionMeta: comp.meta };
+  return { ...work, uuid: ensuredUuid, descriptionMeta: comp.meta };
 }
 
 export async function deleteWorkCascade(workId: string): Promise<void> {
@@ -434,12 +468,18 @@ export async function deleteWorkCascade(workId: string): Promise<void> {
 export async function getSeasons(): Promise<Season[]> {
   const db = await openDB();
   const list = await txGetAll<Season>(db, 'seasons');
+  for (const s of list) {
+    if (!s.uuid) {
+      s.uuid = generateUuid();
+      await txPut(db, 'seasons', s);
+    }
+  }
   return list.sort((a, b) => a.order - b.order || a.number - b.number);
 }
 
 export async function saveSeason(season: Season): Promise<void> {
   const db = await openDB();
-  await txPut(db, 'seasons', season);
+  await txPut(db, 'seasons', { ...season, uuid: season.uuid || generateUuid() });
 }
 
 export async function deleteSeasonCascade(seasonId: string): Promise<void> {
@@ -476,7 +516,12 @@ export async function getChapters(): Promise<Chapter[]> {
       }
     }
     const { descriptionCompressed: _ignored, ...rest } = r;
-    out.push({ ...rest, description });
+    let uuid = rest.uuid;
+    if (!uuid) {
+      uuid = generateUuid();
+      await txPut(db, 'chapters', { ...r, uuid });
+    }
+    out.push({ ...rest, uuid, description });
   }
   return out.sort((a, b) => a.order - b.order || a.number - b.number);
 }
@@ -486,16 +531,18 @@ export async function saveChapter(
   fallbackLang: Language = 'pt'
 ): Promise<Chapter> {
   const db = await openDB();
+  const ensuredUuid = chapter.uuid || generateUuid();
   const lang = detectTextLanguage(chapter.description, fallbackLang);
   const comp = await compressText(chapter.description || '', lang);
   const record: StoredChapterRecord = {
     ...chapter,
+    uuid: ensuredUuid,
     descriptionCompressed: comp.bytes,
     descriptionMeta: comp.meta,
   };
   delete record.description;
   await txPut(db, 'chapters', record);
-  return { ...chapter, descriptionMeta: comp.meta };
+  return { ...chapter, uuid: ensuredUuid, descriptionMeta: comp.meta };
 }
 
 export async function deleteChapterCascade(chapterId: string): Promise<void> {

@@ -1,6 +1,7 @@
 import type { SharePayload } from '../../types.js';
 import { exportReviewCardPng } from '../../core/card-export.js';
 import {
+  generateUuid,
   saveChapter,
   saveReview,
   saveSeason,
@@ -199,6 +200,9 @@ export function renderSharedView(payload: SharePayload | null): HTMLElement {
     });
 
     const initials = p.a.slice(0, 2).toUpperCase();
+    const matchedExistingWork = p.wuId
+      ? state.works.find((w) => w.uuid === p.wuId)
+      : undefined;
 
     article.innerHTML = `
       <div class="shared-author-bar">
@@ -252,6 +256,11 @@ export function renderSharedView(payload: SharePayload | null): HTMLElement {
             <span class="badge badge-accent">${escapeHtml(p.c)}</span>
             ${p.sn ? `<span class="badge">${escapeHtml(p.sn)}</span>` : ''}
             ${p.cn ? `<span class="badge">${escapeHtml(p.cn)}</span>` : ''}
+            ${
+              matchedExistingWork
+                ? `<span class="badge badge-success">${escapeHtml(t('sharedMatchedWorkBadge'))}</span>`
+                : ''
+            }
           </div>
           <h1 class="work-hero-title" style="font-size:28px;">${escapeHtml(p.w)}</h1>
           ${p.rt ? `<h2 class="serif" style="margin:2px 0 0;font-size:20px;font-weight:600;color:var(--ink-secondary);">${escapeHtml(p.rt)}</h2>` : ''}
@@ -345,67 +354,109 @@ export function renderSharedView(payload: SharePayload | null): HTMLElement {
 
     article.querySelector('[data-sh-save]')?.addEventListener('click', async () => {
       const now = new Date().toISOString();
-      const workId = uid('wrk');
-      const matchedCat = state.categories.find(
-        (c) =>
-          c.namePt.toLowerCase() === p.c.toLowerCase() ||
-          c.nameEn.toLowerCase() === p.c.toLowerCase()
-      );
 
-      await saveWork(
-        {
-          id: workId,
-          title: p.w,
-          categoryId: matchedCat?.id || 'other',
-          folderId: null,
-          status: 'completed',
-          description: `${t('sharedBy')}: ${p.a}`,
-          year: '',
-          creator: '',
-          localCoverId: null,
-          shareCoverUrl: stripLinks || globalBlocked ? '' : p.wu || '',
-          manualRating: p.wm ?? p.r,
-          createdAt: now,
-          updatedAt: now,
-        },
-        p.l
-      );
+      // Match existing work automatically by UUID when available
+      const existingWork = p.wuId
+        ? state.works.find((w) => w.uuid === p.wuId)
+        : undefined;
 
-      let seasonId: string | null = null;
-      let chapterId: string | null = null;
+      let workId: string;
+      if (existingWork) {
+        workId = existingWork.id;
+      } else {
+        workId = uid('wrk');
+        const matchedCat =
+          (p.cid ? state.categories.find((c) => c.id === p.cid) : undefined) ||
+          state.categories.find(
+            (c) =>
+              c.namePt.toLowerCase() === p.c.toLowerCase() ||
+              c.nameEn.toLowerCase() === p.c.toLowerCase()
+          );
 
-      if (p.sn) {
-        seasonId = uid('sea');
-        await saveSeason({
-          id: seasonId,
-          workId,
-          number: 1,
-          title: p.sn,
-          manualRating: p.sm ?? null,
-          order: 0,
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
-
-      if (p.cn) {
-        chapterId = uid('chp');
-        await saveChapter(
+        await saveWork(
           {
-            id: chapterId,
-            workId,
-            seasonId,
-            number: 1,
-            title: p.cn,
-            description: '',
+            id: workId,
+            uuid: p.wuId || generateUuid(),
+            title: p.w,
+            categoryId: matchedCat?.id || 'other',
+            folderId: null,
+            status: 'completed',
+            description: `${t('sharedBy')}: ${p.a}`,
+            year: '',
+            creator: '',
             localCoverId: null,
-            shareCoverUrl: stripLinks || globalBlocked ? '' : p.cu || '',
-            order: 0,
+            shareCoverUrl: stripLinks || globalBlocked ? '' : p.wu || '',
+            manualRating: p.wm ?? p.r,
             createdAt: now,
             updatedAt: now,
           },
           p.l
         );
+      }
+
+      let seasonId: string | null = null;
+      let chapterId: string | null = null;
+
+      if (p.sn || p.suId) {
+        const workSeasons = state.seasons.filter((s) => s.workId === workId);
+        const matchedSeason =
+          (p.suId ? workSeasons.find((s) => s.uuid === p.suId) : undefined) ||
+          (p.sn
+            ? workSeasons.find((s) => s.title.toLowerCase() === p.sn!.toLowerCase())
+            : undefined);
+
+        if (matchedSeason) {
+          seasonId = matchedSeason.id;
+        } else {
+          seasonId = uid('sea');
+          await saveSeason({
+            id: seasonId,
+            uuid: p.suId || generateUuid(),
+            workId,
+            number: p.snum ?? workSeasons.length + 1,
+            title: p.sn || `Season ${workSeasons.length + 1}`,
+            manualRating: p.sm ?? null,
+            order: workSeasons.length,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+
+      if (p.cn || p.cuId) {
+        const workChapters = state.chapters.filter((c) => c.workId === workId);
+        const matchedChapter =
+          (p.cuId ? workChapters.find((c) => c.uuid === p.cuId) : undefined) ||
+          (p.cn
+            ? workChapters.find(
+                (c) =>
+                  c.seasonId === seasonId &&
+                  c.title.toLowerCase() === p.cn!.toLowerCase()
+              )
+            : undefined);
+
+        if (matchedChapter) {
+          chapterId = matchedChapter.id;
+        } else {
+          chapterId = uid('chp');
+          await saveChapter(
+            {
+              id: chapterId,
+              uuid: p.cuId || generateUuid(),
+              workId,
+              seasonId,
+              number: p.cnum ?? workChapters.length + 1,
+              title: p.cn || `Episode ${workChapters.length + 1}`,
+              description: '',
+              localCoverId: null,
+              shareCoverUrl: stripLinks || globalBlocked ? '' : p.cu || '',
+              order: workChapters.length,
+              createdAt: now,
+              updatedAt: now,
+            },
+            p.l
+          );
+        }
       }
 
       await saveReview({
@@ -422,7 +473,11 @@ export function renderSharedView(payload: SharePayload | null): HTMLElement {
       });
 
       await loadAllState();
-      showToast(t('sharedSavedToast'));
+      if (existingWork) {
+        showToast(t('sharedSavedMatchedToast', { work: existingWork.title }), 4200);
+      } else {
+        showToast(t('sharedSavedToast'));
+      }
     });
 
     main.appendChild(article);

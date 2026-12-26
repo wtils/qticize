@@ -31,7 +31,7 @@ import { confirmDialog, escapeHtml } from '../dom.js';
 import { icons } from '../icons.js';
 import { openChapterModal, openSeasonModal } from '../components/chapter-modal.js';
 import { openReviewModal } from '../components/review-modal.js';
-import { openShareModal } from '../components/share-modal.js';
+import { openShareModal, openWorkShareModal } from '../components/share-modal.js';
 import { renderStarsHtml } from '../components/star-picker.js';
 import { openWorkModal } from '../components/work-modal.js';
 
@@ -169,6 +169,9 @@ export function renderWorkDetailView(work: Work): HTMLElement {
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" data-share-work>
+            ${icons.share(14)} ${escapeHtml(t('shareWorkButton'))}
+          </button>
           <button type="button" class="btn btn-sm" data-edit-work>
             ${icons.edit(14)} ${escapeHtml(t('edit'))}
           </button>
@@ -221,6 +224,7 @@ export function renderWorkDetailView(work: Work): HTMLElement {
     });
   }
 
+  hero.querySelector('[data-share-work]')?.addEventListener('click', () => openWorkShareModal(work));
   hero.querySelector('[data-edit-work]')?.addEventListener('click', () => openWorkModal(work));
   hero.querySelector('[data-del-work]')?.addEventListener('click', async () => {
     const ok = await confirmDialog(work.title, t('confirmDeleteWork'), t('delete'));

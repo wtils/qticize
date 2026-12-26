@@ -40,6 +40,8 @@ export interface CompressionMeta {
 
 export interface Work {
   id: string;
+  /** Persistent cross-device UUID shared in work & review links for automatic matching */
+  uuid: string;
   title: string;
   categoryId: string;
   folderId: string | null;
@@ -58,6 +60,7 @@ export interface Work {
 
 export interface Season {
   id: string;
+  uuid: string;
   workId: string;
   number: number;
   title: string;
@@ -70,6 +73,7 @@ export interface Season {
 
 export interface Chapter {
   id: string;
+  uuid: string;
   workId: string;
   seasonId: string | null;
   number: number;
@@ -121,6 +125,8 @@ export interface AppSettings {
   theme: Theme;
   spellcheckMode: SpellcheckMode;
   disableExternalLinksGlobally: boolean;
+  /** Tracks whether the user explicitly toggled disableExternalLinksGlobally */
+  externalLinksUserOverride?: boolean;
   updatedAt: string;
 }
 
@@ -182,11 +188,18 @@ export interface SharePayload {
   l: Language;
   a: string; // Author displayName
   au?: string; // Author shareAvatarUrl (optional)
+  /** Cross-device UUID of the Work so importing a review attaches automatically */
+  wuId?: string;
+  suId?: string; // Season UUID (optional)
+  cuId?: string; // Chapter UUID (optional)
   w: string; // Work title
   c: string; // Category label
+  cid?: string; // Category ID (optional)
   wu?: string; // Work shareCoverUrl (optional)
   sn?: string; // Season title (if chapter review)
+  snum?: number; // Season number (optional)
   cn?: string; // Chapter title (if chapter review)
+  cnum?: number; // Chapter number (optional)
   cu?: string; // Chapter shareCoverUrl (optional)
   rt: string; // Review title
   r: number; // Review rating (0.5 - 5.0)
@@ -198,6 +211,40 @@ export interface SharePayload {
   ts: string; // Review createdAt ISO timestamp
   ed?: string; // Review updatedAt ISO timestamp (if edited)
   nl?: 1; // If sharer disabled/stripped links
+}
+
+export interface SharedWorkSeasonItem {
+  u: string; // Season UUID
+  n: number; // Season number
+  t: string; // Season title
+}
+
+export interface SharedWorkChapterItem {
+  u: string; // Chapter UUID
+  su?: string; // Parent season UUID (optional if ungrouped)
+  n: number; // Chapter number
+  t: string; // Chapter title
+  d?: string; // Chapter description (optional)
+  cu?: string; // Chapter shareCoverUrl (optional)
+}
+
+export interface WorkSharePayload {
+  v: 1;
+  kind: 'work';
+  l: Language;
+  u: string; // Work UUID
+  a: string; // Shared by displayName
+  au?: string; // Shared by avatar URL (optional)
+  w: string; // Work title
+  c: string; // Category label
+  cid: string; // Category ID
+  yr?: string; // Year
+  cr?: string; // Creator / Director / Author
+  d?: string; // Work description / synopsis
+  wu?: string; // Work shareCoverUrl (optional)
+  ss: SharedWorkSeasonItem[]; // All seasons (no reviews!)
+  cs: SharedWorkChapterItem[]; // All chapters/episodes (no reviews!)
+  ts: string; // Share timestamp
 }
 
 export interface ExternalResourceInfo {

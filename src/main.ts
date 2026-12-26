@@ -1,24 +1,32 @@
-import type { SharePayload } from './types.js';
-import { decodeShareHash } from './core/share.js';
+import type { SharePayload, WorkSharePayload } from './types.js';
+import { decodeShareHash, decodeWorkShareHash } from './core/share.js';
 import { loadAllState, notify, state, subscribe } from './state.js';
 import { renderSidebar } from './ui/components/sidebar.js';
 import { renderTopbar } from './ui/components/topbar.js';
 import { renderLibraryView } from './ui/views/library-view.js';
 import { renderSharedView } from './ui/views/shared-view.js';
+import { renderSharedWorkView } from './ui/views/shared-work-view.js';
 import { renderWorkDetailView } from './ui/views/work-detail.js';
 
-let activeShareMode = false;
+let activeRouteMode: 'app' | 'share_review' | 'share_work' = 'app';
 let activeSharePayload: SharePayload | null = null;
+let activeWorkSharePayload: WorkSharePayload | null = null;
 let lastSearchCleanup: (() => void) | null = null;
 
 async function syncRouteFromHash(): Promise<void> {
   const hash = window.location.hash || '';
   if (hash.startsWith('#/share/')) {
-    activeShareMode = true;
+    activeRouteMode = 'share_review';
     activeSharePayload = await decodeShareHash(hash);
-  } else {
-    activeShareMode = false;
+    activeWorkSharePayload = null;
+  } else if (hash.startsWith('#/work/')) {
+    activeRouteMode = 'share_work';
+    activeWorkSharePayload = await decodeWorkShareHash(hash);
     activeSharePayload = null;
+  } else {
+    activeRouteMode = 'app';
+    activeSharePayload = null;
+    activeWorkSharePayload = null;
   }
   renderApp();
 }
@@ -34,8 +42,13 @@ function renderApp(): void {
 
   root.innerHTML = '';
 
-  if (activeShareMode) {
+  if (activeRouteMode === 'share_review') {
     root.appendChild(renderSharedView(activeSharePayload));
+    return;
+  }
+
+  if (activeRouteMode === 'share_work') {
+    root.appendChild(renderSharedWorkView(activeWorkSharePayload));
     return;
   }
 
